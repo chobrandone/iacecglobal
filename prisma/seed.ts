@@ -17,6 +17,7 @@ import {
 } from './seed-data/collections';
 import { forms } from './seed-data/forms';
 import { seedImages, seedImagePath } from './seed-data/images';
+import { pagePhotos, photoPath, photos, swapImages, type PhotoKey } from './seed-data/photos';
 import { seedPages } from './seed-data/pages';
 import { pageSeo } from './seed-data/seo';
 import { seedSponsorshipDemo } from './seed-data/sponsorship-demo';
@@ -77,6 +78,18 @@ async function main() {
     });
   }
 
+  // Photographs from IACEC events (public/media/photos)
+  for (const [key, alt] of Object.entries(photos)) {
+    const url = photoPath(key as PhotoKey);
+    const file = path.join(process.cwd(), 'public', url);
+    if (!existsSync(file)) continue;
+    await prisma.media.upsert({
+      where: { key: `seed/photos/${key}.webp` },
+      create: { key: `seed/photos/${key}.webp`, url, filename: `${key}.webp`, mimeType: 'image/webp', size: statSync(file).size, alt },
+      update: {},
+    });
+  }
+
   // Logo files (public/media/brand, built by scripts/make-logo.mjs)
   const brand = [
     { file: 'iacec-logo.png', alt: 'IACEC — Innovation Association for Christian Educators' },
@@ -111,7 +124,7 @@ async function main() {
               background: s.background ?? 'white',
               anchor: s.anchor,
               label: s.label,
-              content: json(s.content),
+              content: json(swapImages(s.content, pagePhotos[page.slug] ?? {})),
             })),
           },
         },
@@ -127,6 +140,24 @@ async function main() {
     const untouched = !page.seoTitle || page.seoTitle === page.title || page.seoTitle === seedPages.find((x) => x.slug === slug)?.seoTitle;
     await prisma.page.update({ where: { slug }, data: { keywords: seo.keywords, seoTitle: untouched ? seo.seoTitle : page.seoTitle } });
   }
+
+  // Real photographs replace AI images on existing sites too. Images an admin changed are left alone.
+  let swapped = 0;
+  for (const [slug, swaps] of Object.entries(pagePhotos)) {
+    const sections = await prisma.section.findMany({ where: { page: { slug } } });
+    for (const section of sections) {
+      const content = swapImages(section.content, swaps);
+      if (JSON.stringify(content) === JSON.stringify(section.content)) continue;
+      await prisma.section.update({ where: { id: section.id }, data: { content: json(content) } });
+      swapped += 1;
+    }
+  }
+  for (const programme of programmes) {
+    if (programme.coverImage === seedImagePath(programme.image)) continue;
+    const res = await prisma.programme.updateMany({ where: { slug: programme.slug, coverImage: seedImagePath(programme.image) }, data: { coverImage: programme.coverImage } });
+    swapped += res.count;
+  }
+  if (swapped) console.log(`  ✓ ${swapped} images replaced with photographs`);
 
   const fill = async (label: string, count: () => Promise<number>, create: () => Promise<unknown>) => {
     if (reset || (await count()) === 0) {

@@ -1,4 +1,5 @@
 import { img, seedImagePath } from './images';
+import { photoPath, programmePhotos } from './photos';
 
 const p = (...paras: string[]) => paras.map((x) => `<p>${x}</p>`).join('');
 
@@ -161,7 +162,7 @@ export const programmes = [
   },
 ].map((x, order) => ({
   ...x,
-  coverImage: seedImagePath(x.image),
+  coverImage: programmePhotos[x.slug] ? photoPath(programmePhotos[x.slug]) : seedImagePath(x.image),
   coverAlt: x.title,
   order,
   featured: x.featured ?? false,
