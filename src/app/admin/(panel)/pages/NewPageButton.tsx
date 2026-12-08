@@ -36,7 +36,7 @@ export function NewPageButton() {
             <Input id="np-title" value={title} onChange={(e) => setTitle(e.target.value)} />
           </div>
           <div>
-            <Label htmlFor="np-slug" help="The page will be available at iacecglobal.com/your-address">
+            <Label htmlFor="np-slug" help="The page will be available at iacecglobal.org/your-address">
               Web address
             </Label>
             <Input id="np-slug" value={slug} placeholder={slugify(title)} onChange={(e) => setSlug(e.target.value)} />

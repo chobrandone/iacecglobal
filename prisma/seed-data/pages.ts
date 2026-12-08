@@ -1174,7 +1174,7 @@ export const seedPages: SeedPage[] = [
           ],
           calloutHeading: 'Questions about this policy',
           calloutBody:
-            'Write to us at <a href="mailto:info@iacecglobal.com">info@iacecglobal.com</a> and we will respond as soon as possible.',
+            'Write to us at <a href="mailto:info@iacecglobal.org">info@iacecglobal.org</a> and we will respond as soon as possible.',
         },
       },
     ],

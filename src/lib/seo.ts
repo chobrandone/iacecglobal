@@ -4,10 +4,10 @@ import type { SiteSettings } from './settings-schema';
 const FALLBACK_IMAGE = '/media/brand/iacec-logo-full.png';
 
 export function siteBase(s: SiteSettings) {
-  return (process.env.NEXT_PUBLIC_SITE_URL || s.siteUrl || 'https://iacecglobal.com').replace(/\/$/, '');
+  return (process.env.NEXT_PUBLIC_SITE_URL || s.siteUrl || 'https://iacecglobal.org').replace(/\/$/, '');
 }
 
-/** Builds page metadata the same way the live site does: "<title> — IACEC", canonical on iacecglobal.com. */
+/** Builds page metadata the same way the live site does: "<title> — IACEC", canonical on iacecglobal.org. */
 export function pageMetadata(
   s: SiteSettings,
   {

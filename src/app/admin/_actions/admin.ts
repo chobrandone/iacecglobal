@@ -189,7 +189,7 @@ export async function inviteUser(input: { name: string; email: string; role: Rol
     const user = await prisma.user.create({
       data: { name: data.name, email: data.email.toLowerCase(), role: data.role, passwordHash: await bcrypt.hash(password, 12) },
     });
-    const site = process.env.NEXT_PUBLIC_SITE_URL || 'https://iacecglobal.com';
+    const site = process.env.NEXT_PUBLIC_SITE_URL || 'https://iacecglobal.org';
     await sendMail({
       to: user.email,
       subject: 'Your IACEC website account',

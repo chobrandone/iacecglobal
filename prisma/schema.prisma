@@ -286,7 +286,7 @@ model FormDefinition {
   successTitle     String
   successBody      String
   note             String?
-  errorMessage     String   @default("We could not send this just now. Please try again, or email us directly at info@iacecglobal.com.")
+  errorMessage     String   @default("We could not send this just now. Please try again, or email us directly at info@iacecglobal.org.")
   recipients       String[]
   autoReply        Boolean  @default(true)
   autoReplySubject String   @default("Thank you for contacting IACEC")

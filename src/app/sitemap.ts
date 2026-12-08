@@ -6,7 +6,7 @@ export const revalidate = 3600;
 const PRIORITY: Record<string, number> = { '': 1, about: 0.9, programmes: 0.9, educators: 0.9, 'community-support': 0.9, donate: 0.8, contact: 0.8, news: 0.8, 'privacy-policy': 0.2 };
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = (process.env.NEXT_PUBLIC_SITE_URL || 'https://iacecglobal.com').replace(/\/$/, '');
+  const base = (process.env.NEXT_PUBLIC_SITE_URL || 'https://iacecglobal.org').replace(/\/$/, '');
   try {
     const [pages, programmes, articles] = await Promise.all([
       prisma.page.findMany({ where: { published: true, isTemplate: false }, select: { slug: true, updatedAt: true } }),

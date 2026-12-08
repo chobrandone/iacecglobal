@@ -173,7 +173,7 @@ export const defaultSettings: SiteSettings = {
   logo: { src: '/media/brand/iacec-logo.png', alt: 'IACEC — Innovation Association for Christian Educators' },
   logoFooter: { src: '/media/brand/iacec-logo-light.png', alt: 'IACEC — Raising a God-loving generation.' },
   favicon: { src: '/media/brand/iacec-emblem.png', alt: 'IACEC' },
-  email: 'info@iacecglobal.com',
+  email: 'info@iacecglobal.org',
   phones: [{ number: '+237 6 77 72 16 78' }, { number: '+1 405 762 0857' }],
   addressLine: '',
   city: 'Douala',
@@ -182,7 +182,7 @@ export const defaultSettings: SiteSettings = {
   mapEmbedUrl: '',
   whatsappNumber: '+237 6 77 72 16 78',
   whatsappLabel: 'Chat with us',
-  websiteLabel: 'iacecglobal.com',
+  websiteLabel: 'iacecglobal.org',
   facebookUrl: '',
   instagramUrl: '',
   youtubeUrl: '',
@@ -262,7 +262,7 @@ export const defaultSettings: SiteSettings = {
   bankDetails: '',
   mobileMoneyDetails: '',
   internationalDetails: '',
-  siteUrl: 'https://iacecglobal.com',
+  siteUrl: 'https://iacecglobal.org',
   defaultTitle: 'IACEC — Raising a God Loving Generation',
   titleSuffix: ' — IACEC',
   defaultDescription:
@@ -274,5 +274,5 @@ export const defaultSettings: SiteSettings = {
   announcementEnabled: false,
   announcementText: '',
   announcementLink: { label: '', href: '' },
-  notificationEmail: 'admin@iacecglobal.com',
+  notificationEmail: 'admin@iacecglobal.org',
 };

@@ -134,7 +134,7 @@ Tailwind defaults: `sm 640`, `md 768`, `lg 1024`, `xl 1280`. Desktop nav appears
    To add an arrow later, edit `SELECT_CLASS` in `src/components/site/DynamicForm.tsx`.
 10. **Form behaviour** is copied from the live bundle: client-side validation messages ("This field is required.",
     "Please confirm to continue.", "Please enter a valid email address."), the "Sending…" state, the gold success card with
-    "Send another", and the error text "We could not send this just now. Please try again, or email us directly at info@iacecglobal.com."
+    "Send another", and the error text "We could not send this just now. Please try again, or email us directly at info@iacecglobal.org."
 12. **Logo (client-supplied, replaces the reference emblem).** The master artwork is `assets/iacec-logo-source.webp`;
     `node scripts/make-logo.mjs assets/iacec-logo-source.webp` builds `public/media/brand/`: `iacec-logo.png` (emblem +
     wordmark, header and mobile menu, 40–48 px tall), `iacec-logo-light.png` (white/gold with tagline, navy footer),

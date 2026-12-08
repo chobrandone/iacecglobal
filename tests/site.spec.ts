@@ -15,7 +15,7 @@ test.describe('public site', () => {
   test('global chrome: contact bar, nav, Get Involved menu, footer, WhatsApp', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
-    await expect(page.getByRole('link', { name: 'info@iacecglobal.com' }).first()).toHaveAttribute('href', 'mailto:info@iacecglobal.com');
+    await expect(page.getByRole('link', { name: 'info@iacecglobal.org' }).first()).toHaveAttribute('href', 'mailto:info@iacecglobal.org');
     await expect(page.locator('a[href="tel:+237677721678"]').first()).toBeVisible();
     await expect(page.locator('a[href="tel:+14057620857"]').first()).toBeVisible();
     await page.getByRole('button', { name: 'Get Involved' }).click();

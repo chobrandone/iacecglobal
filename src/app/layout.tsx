@@ -23,7 +23,7 @@ export const viewport: Viewport = { themeColor: '#022667' };
 
 export async function generateMetadata(): Promise<Metadata> {
   const s = await getSettings();
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || s.siteUrl || 'https://iacecglobal.com';
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || s.siteUrl || 'https://iacecglobal.org';
   return {
     metadataBase: new URL(siteUrl),
     title: { default: s.defaultTitle, template: `%s${s.titleSuffix}` },

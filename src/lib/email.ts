@@ -2,7 +2,7 @@ import nodemailer from 'nodemailer';
 
 type Mail = { to: string | string[]; subject: string; text: string; html?: string; replyTo?: string };
 
-const from = () => process.env.EMAIL_FROM || 'IACEC <no-reply@iacecglobal.com>';
+const from = () => process.env.EMAIL_FROM || 'IACEC <no-reply@iacecglobal.org>';
 
 /**
  * Sends email through Resend (RESEND_API_KEY) or SMTP (SMTP_HOST…). With neither configured

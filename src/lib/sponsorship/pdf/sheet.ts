@@ -60,7 +60,7 @@ export class Sheet {
     const right = (text: string, y: number, font: PDFFont, size: number, color = MUTED) =>
       this.page.drawText(text, { x: WIDTH - MARGIN - font.widthOfTextAtSize(text, size), y, size, font, color });
     right('Innovation Association for Christian Educators', HEIGHT - 44, this.regular, 8);
-    right('Douala, Cameroon · info@iacecglobal.com', HEIGHT - 55, this.regular, 8);
+    right('Douala, Cameroon · info@iacecglobal.org', HEIGHT - 55, this.regular, 8);
     right(printable(this.title), HEIGHT - 68, this.bold, 10, NAVY);
     this.page.drawRectangle({ x: MARGIN, y: HEIGHT - 78, width: CONTENT, height: 1.5, color: GOLD });
     this.y = TOP;

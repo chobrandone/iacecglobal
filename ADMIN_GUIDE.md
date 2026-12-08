@@ -4,7 +4,7 @@ This guide explains how to update the website. You do not need any technical kno
 
 ## Signing in
 
-1. Go to **iacecglobal.com/admin**.
+1. Go to **iacecglobal.org/admin**.
 2. Enter your email address and password, then press **Sign in**.
 3. To change your password, open **My account** in the menu on the left.
 

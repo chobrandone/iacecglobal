@@ -44,7 +44,7 @@ All variables are documented in [`.env.example`](.env.example). Summary:
 | --- | --- | --- |
 | `DATABASE_URL` | yes | PostgreSQL connection string |
 | `AUTH_SECRET` | yes | Secret for signing admin sessions (`npx auth secret`) |
-| `NEXT_PUBLIC_SITE_URL` | yes | `https://iacecglobal.com` — canonical URLs, sitemap, emails |
+| `NEXT_PUBLIC_SITE_URL` | yes | `https://iacecglobal.org` — canonical URLs, sitemap, emails |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | for seeding | First administrator account |
 | `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PUBLIC_URL` | production | Image/file uploads. Without them, uploads go to `public/uploads` (development only) |
 | `EMAIL_FROM` + `RESEND_API_KEY` **or** `SMTP_*` | production | Form notifications and auto-replies. Without them, emails are logged to the console |
@@ -83,9 +83,9 @@ If you upload an archive instead of using GitHub, `package.json` must be at the 
 1. Push this repository to GitHub and import it in Vercel (framework: Next.js; build command `npm run build` is detected).
 2. Create a Postgres database (Vercel Postgres / Neon / Supabase) and copy its connection string into `DATABASE_URL`.
 3. Create a storage bucket:
-   - **Cloudflare R2** (recommended): create a bucket, enable public access through a custom domain such as `media.iacecglobal.com`, create an API token. Set `S3_BUCKET`, `S3_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com`, `S3_REGION=auto`, keys, and `S3_PUBLIC_URL=https://media.iacecglobal.com`.
+   - **Cloudflare R2** (recommended): create a bucket, enable public access through a custom domain such as `media.iacecglobal.org`, create an API token. Set `S3_BUCKET`, `S3_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com`, `S3_REGION=auto`, keys, and `S3_PUBLIC_URL=https://media.iacecglobal.org`.
    - AWS S3 or Supabase Storage work the same way (S3 API).
-4. Configure email: verify `iacecglobal.com` with [Resend](https://resend.com) and set `RESEND_API_KEY` and `EMAIL_FROM`.
+4. Configure email: verify `iacecglobal.org` with [Resend](https://resend.com) and set `RESEND_API_KEY` and `EMAIL_FROM`.
 5. Add the remaining variables from `.env.example` in **Vercel → Settings → Environment Variables**.
 6. Run the migrations and seed once against the production database from your computer:
    ```bash
@@ -94,9 +94,9 @@ If you upload an archive instead of using GitHub, `package.json` must be at the 
    ```
 7. Deploy. Public pages are statically generated and refreshed automatically whenever something is saved in the admin (on-demand revalidation), so edits appear within seconds without a rebuild.
 
-### Connecting iacecglobal.com
+### Connecting iacecglobal.org
 
-In Vercel → **Settings → Domains**, add `iacecglobal.com` and `www.iacecglobal.com`. At your domain registrar, create the records Vercel shows (usually an `A` record for the apex pointing to `76.76.21.21` and a `CNAME` for `www` pointing to `cname.vercel-dns.com`). Choose `iacecglobal.com` as the primary domain so `www` redirects to it. HTTPS certificates are issued automatically.
+In Vercel → **Settings → Domains**, add `iacecglobal.org` and `www.iacecglobal.org`. At your domain registrar, create the records Vercel shows (usually an `A` record for the apex pointing to `76.76.21.21` and a `CNAME` for `www` pointing to `cname.vercel-dns.com`). Choose `iacecglobal.org` as the primary domain so `www` redirects to it. HTTPS certificates are issued automatically.
 
 ## 5. Project structure
 
