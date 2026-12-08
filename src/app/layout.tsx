@@ -1,18 +1,20 @@
 import type { Metadata, Viewport } from 'next';
-import { Montserrat, Source_Sans_3 } from 'next/font/google';
+import localFont from 'next/font/local';
 import { getSettings } from '@/lib/content';
 import './globals.css';
 
-const montserrat = Montserrat({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
+// The fonts ship with the site (Latin variable fonts from Google Fonts, SIL Open Font License),
+// so a build never depends on downloading them: some hosts' build servers cannot reach Google.
+const montserrat = localFont({
+  src: './fonts/montserrat-latin.woff2',
+  weight: '400 800',
   variable: '--font-montserrat',
   display: 'swap',
 });
 
-const sourceSans = Source_Sans_3({
-  subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700'],
+const sourceSans = localFont({
+  src: './fonts/source-sans-3-latin.woff2',
+  weight: '300 700',
   variable: '--font-source-sans',
   display: 'swap',
 });
