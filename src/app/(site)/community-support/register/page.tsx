@@ -3,6 +3,7 @@ import { getSettings } from '@/lib/content';
 import { prisma } from '@/lib/db';
 import { pageMetadata } from '@/lib/seo';
 import type { FieldOverrides } from '@/lib/sponsorship/fields';
+import { privateStorageReady } from '@/lib/sponsorship/storage';
 import { Wizard } from '@/components/sponsorship/Wizard';
 import { PageHero } from '@/sections/common';
 
@@ -27,7 +28,7 @@ export default async function RegisterPage() {
       />
       <section className="bg-mist py-10 sm:py-14">
         <div className="container-page max-w-3xl">
-          <Wizard programmeName={settings?.programmeName ?? 'Child Sponsorship Programme'} overrides={(settings?.fieldOverrides ?? {}) as FieldOverrides} today={today} />
+          <Wizard programmeName={settings?.programmeName ?? 'Child Sponsorship Programme'} overrides={(settings?.fieldOverrides ?? {}) as FieldOverrides} today={today} uploads={privateStorageReady()} />
         </div>
       </section>
     </>

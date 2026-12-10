@@ -107,7 +107,7 @@ async function assertCanRead(submissionId: string) {
 export async function updateSubmission(id: string, input: { status: SubmissionStatus; notes: string }): Promise<ActionResult> {
   try {
     const { user } = await assertCanRead(id);
-    const data = z.object({ status: z.enum(['NEW', 'IN_PROGRESS', 'DONE', 'ARCHIVED']), notes: z.string().max(5000) }).parse(input);
+    const data = z.object({ status: z.enum(['NEW', 'IN_PROGRESS', 'DONE', 'ARCHIVED', 'SPAM']), notes: z.string().max(5000) }).parse(input);
     await prisma.submission.update({ where: { id }, data });
     await logActivity(user.id, 'updated', 'submission', id, data.status);
     revalidatePath('/admin/submissions');

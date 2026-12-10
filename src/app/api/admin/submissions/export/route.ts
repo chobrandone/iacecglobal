@@ -19,7 +19,7 @@ export async function GET(req: Request) {
   const def = await prisma.formDefinition.findUniqueOrThrow({ where: { key: formKey } });
   const fields = def.fields as unknown as FormField[];
   const subs = await prisma.submission.findMany({
-    where: { formKey, ...(status ? { status } : {}) },
+    where: { formKey, status: status ?? { not: 'SPAM' } },
     orderBy: { createdAt: 'desc' },
   });
   const csv = toCsv(

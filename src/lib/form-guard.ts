@@ -3,9 +3,9 @@ import { DAY, MINUTE, hashKey, hit } from './rate-limit';
 
 /** Protection for public forms against bots, and against using them to email strangers. */
 
-const MIN_AGE_MS = 3_000; // people take longer than this to fill in a form
+const MIN_AGE_MS = 3_000; // NewsletterForm waits this long too. People take longer than this to fill in a form
 const MAX_AGE_MS = DAY;
-const MAX_LINKS = 2;
+const MAX_LINKS = 1;
 
 export type FormGuard = { token?: string; turnstile?: string };
 
@@ -21,7 +21,7 @@ export function issueFormToken(now = Date.now()) {
 
 /** Valid only if signed by this site, old enough to have been filled in by a person, and never used before. */
 export async function checkFormToken(token: string | undefined, now = Date.now()) {
-  const [issued, nonce, signature] = (token ?? '').split('.');
+  const [issued, nonce, signature] = (typeof token === 'string' ? token : '').split('.');
   if (!issued || !nonce || !signature) return false;
   const expected = Buffer.from(sign(`${issued}.${nonce}`));
   const given = Buffer.from(signature);
@@ -60,7 +60,34 @@ export async function mayAutoReply(address: string) {
 /** Stops a flood reaching the team's inbox. Submissions past this are still saved in the admin. */
 export const mayNotifyStaff = () => hit('mail:staff-day', 100, DAY);
 
+const LINK = /(?:https?:\/\/|www\.)\S+/gi;
+const MARKUP = /<\s*(?:a|script|iframe|img)\b|\[(?:url|link)\b|\bhref\s*=/i;
+const SHORTENED = /\b(?:bit\.ly|tinyurl\.com|t\.me|goo\.gl|cutt\.ly|is\.gd|rb\.gy|telegra\.ph)\/\S/i;
+const ADVERTISING = new RegExp(
+  [
+    'casino', 'online betting', 'viagra', 'cialis', 'porn', 'backlinks?', 'guest post', 'link building', 'seo (?:services?|agency|experts?|packages?)',
+    '(?:rank|ranking|first page|page one) (?:on|of|in) google', 'bitcoin', 'crypto ?(?:currency|investment|trading)', 'forex', 'binary options',
+    'web ?site traffic', 'instagram followers', 'web (?:design|development) (?:services?|agency|company)', 'email list for sale',
+  ].map((w) => `\\b${w}\\b`).join('|'),
+  'i',
+);
+const OTHER_SCRIPTS = /[\p{Script=Cyrillic}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Thai}]/gu;
+
+/** Advertising and link spam. Flagged messages are kept in the Spam list, so a wrong guess loses nothing. */
 export function looksLikeSpam(values: Record<string, unknown>) {
-  const text = Object.values(values).filter((v) => typeof v === 'string').join(' ');
-  return (text.match(/https?:\/\/|www\./gi) ?? []).length > MAX_LINKS;
+  const entries = Object.entries(values).filter((e): e is [string, string] => typeof e[1] === 'string');
+  const text = entries.map(([, v]) => v).join('\n');
+  if (MARKUP.test(text) || SHORTENED.test(text) || ADVERTISING.test(text)) return true;
+  if ((text.match(LINK) ?? []).length > MAX_LINKS) return true;
+  // Nobody's name or phone number is a web address.
+  if (entries.some(([name, v]) => /name|phone/.test(name) && v.search(LINK) !== -1)) return true;
+  const letters = text.match(/\p{L}/gu)?.length ?? 0;
+  return letters > 0 && (text.match(OTHER_SCRIPTS) ?? []).length / letters > 0.3;
+}
+
+/** The same long message sent again and again, even from different connections. Short ones are ignored: event registrations all start from one pre-filled sentence. */
+export async function isRepeatedMessage(values: Record<string, unknown>) {
+  const longest = Object.values(values).filter((v): v is string => typeof v === 'string').sort((a, b) => b.length - a.length)[0] ?? '';
+  const text = longest.toLowerCase().replace(/[\s\d]+/g, '');
+  return text.length >= 150 && !(await hit(`form:same:${hashKey(text)}`, 3, DAY));
 }

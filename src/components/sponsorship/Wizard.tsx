@@ -6,7 +6,7 @@ import { submitApplication } from '@/app/actions/sponsorship';
 import { buttonClass } from '@/components/site/Button';
 import { useFormGuard } from '@/components/site/useFormGuard';
 import { displayValue } from '@/lib/sponsorship/display';
-import { allFields, isVisible, withOverrides, type FieldOverrides, type Value, type Values } from '@/lib/sponsorship/fields';
+import { allFields, isVisible, withOverrides, withoutUploads, type FieldOverrides, type Value, type Values } from '@/lib/sponsorship/fields';
 import { validateAll, validateStep, type Errors } from '@/lib/sponsorship/schema';
 import { cn } from '@/lib/utils';
 import { FieldInput } from './FieldInput';
@@ -35,8 +35,8 @@ function clearDraft() {
   }
 }
 
-export function Wizard({ programmeName, overrides, today }: { programmeName: string; overrides: FieldOverrides; today: string }) {
-  const steps = useMemo(() => withOverrides(overrides), [overrides]);
+export function Wizard({ programmeName, overrides, today, uploads }: { programmeName: string; overrides: FieldOverrides; today: string; uploads: boolean }) {
+  const steps = useMemo(() => (uploads ? withOverrides(overrides) : withoutUploads(withOverrides(overrides))), [overrides, uploads]);
   const reviewStep = steps.length;
   const [step, setStep] = useState(0);
   const [values, setValues] = useState<Values>({ signature_date: today });

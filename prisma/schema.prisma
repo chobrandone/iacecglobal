@@ -300,6 +300,7 @@ enum SubmissionStatus {
   IN_PROGRESS
   DONE
   ARCHIVED
+  SPAM
 }
 
 model Submission {

@@ -6,8 +6,8 @@ import { readableFormKeys, requirePage } from '@/lib/permissions';
 import { Badge, Button, Card, PageTitle } from '@/components/admin/ui';
 import { SubmissionFilters } from './SubmissionFilters';
 
-const statusLabel: Record<SubmissionStatus, string> = { NEW: 'New', IN_PROGRESS: 'In progress', DONE: 'Done', ARCHIVED: 'Archived' };
-const statusTone: Record<SubmissionStatus, 'gold' | 'default' | 'green' | 'muted'> = { NEW: 'gold', IN_PROGRESS: 'default', DONE: 'green', ARCHIVED: 'muted' };
+const statusLabel: Record<SubmissionStatus, string> = { NEW: 'New', IN_PROGRESS: 'In progress', DONE: 'Done', ARCHIVED: 'Archived', SPAM: 'Spam' };
+const statusTone: Record<SubmissionStatus, 'gold' | 'default' | 'green' | 'muted'> = { NEW: 'gold', IN_PROGRESS: 'default', DONE: 'green', ARCHIVED: 'muted', SPAM: 'muted' };
 
 export default async function SubmissionsPage({ searchParams }: { searchParams: Promise<{ form?: string; status?: string; q?: string }> }) {
   const user = await requirePage('sponsorship');
@@ -20,7 +20,7 @@ export default async function SubmissionsPage({ searchParams }: { searchParams: 
   const subs = await prisma.submission.findMany({
     where: {
       formKey: formKey ? formKey : { in: keys },
-      ...(status ? { status } : { status: { not: 'ARCHIVED' } }),
+      ...(status ? { status } : { status: { notIn: ['ARCHIVED', 'SPAM'] } }),
     },
     orderBy: { createdAt: 'desc' },
     take: 300,

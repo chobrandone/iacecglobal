@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
-import { subscribe } from '@/app/actions/public';
+import { getFormToken, subscribe } from '@/app/actions/public';
+import { EMAIL_RE } from '@/lib/forms';
 import { cn } from '@/lib/utils';
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const TOKEN_AGE_MS = 3_200; // the server refuses a token younger than three seconds
 
 export function NewsletterForm({
   tone = 'light',
@@ -21,17 +22,29 @@ export function NewsletterForm({
   const [email, setEmail] = useState('');
   const [trap, setTrap] = useState('');
   const [state, setState] = useState<'idle' | 'invalid' | 'loading' | 'done' | 'error'>('idle');
+  // Fetched on focus rather than on load, because this form is at the foot of every page.
+  const token = useRef<{ value: Promise<string>; at: number } | null>(null);
+  const prepare = () => {
+    token.current ??= { value: getFormToken(), at: Date.now() };
+    return token.current;
+  };
   const dark = tone === 'dark';
   const id = `newsletter-${source}`;
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!EMAIL.test(email)) {
+    if (!EMAIL_RE.test(email.trim())) {
       setState('invalid');
       return;
     }
     setState('loading');
-    const res = await subscribe({ email, source, __trap: trap }).catch(() => ({ ok: false }));
+    const { value, at } = prepare();
+    const res = await (async () => {
+      const ready = await value;
+      await new Promise((r) => setTimeout(r, Math.max(0, at + TOKEN_AGE_MS - Date.now())));
+      return subscribe({ email, source, __trap: trap }, ready);
+    })().catch(() => ({ ok: false }));
+    token.current = null; // each token works once
     if (res.ok) {
       setState('done');
       setEmail('');
@@ -62,6 +75,7 @@ export function NewsletterForm({
           id={id}
           type="email"
           value={email}
+          onFocus={() => void prepare().value.catch(() => (token.current = null))}
           onChange={(e) => {
             setEmail(e.target.value);
             if (state !== 'idle') setState('idle');

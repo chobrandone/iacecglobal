@@ -81,6 +81,7 @@ Open **Submissions** to see messages, training requests, invitations, sponsorshi
 
 - Filter by form and status, or search.
 - Open a submission to read it, change its **status** (New → In progress → Done → Archived) and add **internal notes** (never shown to the public).
+- Messages that look like advertising go to a separate **Spam** list and send no emails. Choose **Spam** in the status filter to check it now and then. If a real message landed there, open it and set its status back to **New**.
 - **Export CSV (Excel)** — choose a form first, then export; the file opens in Excel.
 - Child sponsorship applications (marked with a padlock) are confidential. They are visible only to administrators and sponsorship coordinators, and are not sent by email. Do not copy, forward or publish them.
 

@@ -1,9 +1,11 @@
 import { PrismaClient } from '@prisma/client';
 import { expect, test } from '@playwright/test';
 import { clientIp } from '../src/lib/client-fingerprint';
-import { checkFormToken, checkTurnstile, issueFormToken, looksLikeSpam, mayAutoReply, mayNotifyStaff } from '../src/lib/form-guard';
+import { checkFormToken, checkTurnstile, isRepeatedMessage, issueFormToken, looksLikeSpam, mayAutoReply, mayNotifyStaff } from '../src/lib/form-guard';
+import { EMAIL_RE, validateSubmission, type FormField } from '../src/lib/forms';
 import { hit, isBlocked } from '../src/lib/rate-limit';
 import { cleanHtml } from '../src/lib/sanitize';
+import { allFields, withOverrides, withoutUploads } from '../src/lib/sponsorship/fields';
 
 /** Abuse protection: rate limits, form tokens and the limits on who a form can email. */
 
@@ -77,6 +79,64 @@ test('the team is not flooded with notifications', async () => {
 test('link spam is recognised, ordinary messages are not', () => {
   expect(looksLikeSpam({ message: 'buy http://a.example https://b.example www.c.example now' })).toBe(true);
   expect(looksLikeSpam({ message: 'Our church website is https://church.example. Please call us.' })).toBe(false);
+});
+
+test('advertising, markup and foreign-script spam is recognised', () => {
+  for (const message of [
+    'We offer SEO services to rank on Google',
+    'Best online casino bonus',
+    'Earn with crypto investment today',
+    '<a href="x">cheap</a>',
+    '[url=x]cheap[/url]',
+    'Click bit.ly/abc123',
+    'Купить дешево сейчас',
+  ])
+    expect(looksLikeSpam({ message }), message).toBe(true);
+  expect(looksLikeSpam({ full_name: 'Win www.prize.example', message: 'Hello' })).toBe(true);
+});
+
+test('real messages to IACEC are not flagged', () => {
+  for (const message of [
+    'Good morning, our school in Bonabéri would like a two-day workshop for 30 teachers.',
+    'Bonjour, je souhaite parrainer un enfant. Comment puis-je vous aider chaque mois ?',
+    'I can help with web design as a volunteer. My work: https://www.grace.example/portfolio',
+    'Our children play sport on Saturdays and we need support for transport.',
+    'I would like to register my interest in: Christian Parents and Teachers Forum.',
+  ])
+    expect(looksLikeSpam({ full_name: 'Ngono Élise', email: 'elise@example.com', message }), message).toBe(false);
+});
+
+test('a long message pasted again and again is caught, a pre-filled registration is not', async () => {
+  const pasted = { message: 'We have a wonderful opportunity for your organisation that will change everything for you and your members. '.repeat(3) };
+  const seen = [];
+  for (let i = 0; i < 5; i += 1) seen.push(await isRepeatedMessage(pasted));
+  expect(seen).toEqual([false, false, false, true, true]);
+  for (let i = 0; i < 6; i += 1) expect(await isRepeatedMessage({ message: 'I would like to register my interest in: Christian Parents and Teachers Forum.' })).toBe(false);
+});
+
+test('an email field accepts one address only', () => {
+  for (const good of ['a.b+c@school.cm', 'marie-claire@mail.example.org']) expect(EMAIL_RE.test(good), good).toBe(true);
+  for (const bad of ['a@b.cm,c@d.cm', 'a,b@c.cm', 'x<a@b.cm>', 'a@b.cm\nBcc: c@d.cm', 'a@b', '"a"@b.cm']) expect(EMAIL_RE.test(bad), bad).toBe(false);
+});
+
+test('the server refuses blank, oversized and malformed answers', () => {
+  const fields: FormField[] = [
+    { name: 'full_name', label: 'Name', type: 'text', required: true },
+    { name: 'message', label: 'Message', type: 'textarea' },
+    { name: 'consent', label: 'Consent', type: 'checkbox', required: true },
+  ];
+  expect(validateSubmission(fields, { full_name: '   ', consent: true })).toHaveProperty('full_name');
+  expect(validateSubmission(fields, { full_name: { a: 1 }, consent: true })).toHaveProperty('full_name');
+  expect(validateSubmission(fields, { full_name: 'A', consent: 'false' })).toHaveProperty('consent');
+  expect(validateSubmission(fields, { full_name: 'A', consent: true, message: 'x'.repeat(5001) })).toHaveProperty('message');
+  expect(validateSubmission(fields, { full_name: 'A', consent: true, message: 'Hello' })).toEqual({});
+});
+
+test('the registration form can be completed when document storage is not set up', () => {
+  const list = withoutUploads(withOverrides());
+  expect(allFields(list).some((f) => f.type === 'file' || f.type === 'signature')).toBe(false);
+  expect(list.map((s) => s.id)).toEqual(withOverrides().map((s) => s.id));
+  expect(list.find((s) => s.id === 'documents')?.intro).toContain('birth certificate');
 });
 
 test('Turnstile is skipped without keys, and refuses a missing answer with them', async () => {

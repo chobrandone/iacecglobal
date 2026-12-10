@@ -309,4 +309,17 @@ export function withOverrides(overrides: FieldOverrides = {}): Step[] {
 }
 
 /** Documents that must all be present for an application not to be flagged "Documents incomplete". */
+/**
+ * The public form when private document storage is not set up. Uploads would all fail, and several are
+ * required, so nobody could apply. Staff collect the documents at the home visit instead.
+ */
+export function withoutUploads(list: Step[]): Step[] {
+  return list.map((s) => {
+    const groups = s.groups.map((g) => ({ ...g, fields: g.fields.filter((f) => f.type !== 'file' && f.type !== 'signature') }));
+    if (s.id !== 'documents') return { ...s, groups };
+    const needed = s.groups.flatMap((g) => g.fields).filter((f) => f.required).map((f) => f.label);
+    return { ...s, groups, intro: `You do not need to send any documents now. Please keep these ready for the home visit: ${needed.join('; ')}; and a recent photo of the child.` };
+  });
+}
+
 export const documentFields = () => allFields().filter((f) => f.type === 'file');

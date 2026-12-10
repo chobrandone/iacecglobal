@@ -35,24 +35,31 @@ export const formFieldSchema = z.object({
   rows: z.number().int().min(1).max(20).optional(),
 });
 
-export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** One plain address. Commas, brackets and quotes are refused so it can never be read as a list of recipients. */
+export const EMAIL_RE = /^[^\s@,;:<>()[\]"\\]{1,64}@[^\s@,;:<>()[\]"\\]{1,185}\.[^\s@,;:<>()[\]"\\]{2,}$/;
+
+const maxLength = (field: FormField) => (field.type === 'textarea' ? 5000 : 500);
 
 export const messages = {
   required: 'This field is required.',
   confirm: 'Please confirm to continue.',
   email: 'Please enter a valid email address.',
+  long: 'This is too long. Please shorten it.',
 };
+
+const checked = (v: unknown) => v === true || v === 'true' || v === 'on';
 
 /** Same rules on the client and the server. */
 export function validateSubmission(fields: FormField[], values: Record<string, unknown>) {
   const errors: Record<string, string> = {};
   for (const field of fields) {
     const v = values[field.name];
-    const empty = v === '' || v === false || v === undefined || v === null;
+    const empty = field.type === 'checkbox' ? !checked(v) : typeof v !== 'string' || !v.trim();
     if (field.required && empty) errors[field.name] = field.type === 'checkbox' ? messages.confirm : messages.required;
-    else if (field.type === 'email' && typeof v === 'string' && v && !EMAIL_RE.test(v)) errors[field.name] = messages.email;
+    else if (field.type === 'email' && typeof v === 'string' && v && !EMAIL_RE.test(v.trim())) errors[field.name] = messages.email;
     else if (field.type === 'select' && typeof v === 'string' && v && field.options && !field.options.includes(v))
       errors[field.name] = messages.required;
+    else if (typeof v === 'string' && v.length > maxLength(field)) errors[field.name] = messages.long;
   }
   return errors;
 }
@@ -62,8 +69,8 @@ export function cleanSubmission(fields: FormField[], values: Record<string, unkn
   const out: Record<string, string | boolean> = {};
   for (const field of fields) {
     const v = values[field.name];
-    if (field.type === 'checkbox') out[field.name] = v === true || v === 'true' || v === 'on';
-    else out[field.name] = typeof v === 'string' ? v.trim().slice(0, field.type === 'textarea' ? 5000 : 500) : '';
+    if (field.type === 'checkbox') out[field.name] = checked(v);
+    else out[field.name] = typeof v === 'string' ? v.trim().slice(0, maxLength(field)) : '';
   }
   return out;
 }

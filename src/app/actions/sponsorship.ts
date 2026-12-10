@@ -6,14 +6,14 @@ import type { DocumentType, Prisma } from '@prisma/client';
 import { clientFingerprint, clientIp } from '@/lib/client-fingerprint';
 import { getSettings } from '@/lib/content';
 import { prisma } from '@/lib/db';
-import { checkFormToken, checkTurnstile, mayAutoReply, mayNotifyStaff, withinSubmissionLimits, type FormGuard } from '@/lib/form-guard';
+import { checkFormToken, checkTurnstile, looksLikeSpam, mayAutoReply, mayNotifyStaff, withinSubmissionLimits, type FormGuard } from '@/lib/form-guard';
 import { processJobs, queueSync } from '@/lib/drive/jobs';
-import { allFields, withOverrides, type FieldOverrides, type FileRef, type Values } from '@/lib/sponsorship/fields';
+import { allFields, documentFields, withOverrides, withoutUploads, type FieldOverrides, type FileRef, type Values } from '@/lib/sponsorship/fields';
 import { createData, toRecords } from '@/lib/sponsorship/mapping';
 import { notifyNewApplication } from '@/lib/sponsorship/notify';
 import { nextReference } from '@/lib/sponsorship/reference';
 import { validateAll, type Errors } from '@/lib/sponsorship/schema';
-import { verifyUpload } from '@/lib/sponsorship/storage';
+import { privateStorageReady, verifyUpload } from '@/lib/sponsorship/storage';
 
 export type SubmitResult = { ok: true; reference: string } | { ok: false; errors?: Errors; firstStep?: number | null; message?: string };
 
@@ -21,9 +21,13 @@ export async function submitApplication(values: Values, token: string | null, tr
   if (trap) return { ok: true, reference: '' }; // Honeypot: pretend success so bots learn nothing.
 
   const row = await prisma.sponsorshipSettings.findUnique({ where: { id: 1 } });
-  const steps = withOverrides((row?.fieldOverrides ?? {}) as FieldOverrides);
+  const allSteps = withOverrides((row?.fieldOverrides ?? {}) as FieldOverrides);
+  const steps = privateStorageReady() ? allSteps : withoutUploads(allSteps);
   const { errors, firstStep } = validateAll(steps, values);
   if (Object.keys(errors).length) return { ok: false, errors, firstStep };
+
+  // Applications have no spam folder, and one must never be lost, so the person is asked to change it.
+  if (looksLikeSpam(values)) return { ok: false, message: 'Please remove any website links or advertising from your answers, then press submit again.' };
 
   if (!(await checkFormToken(guard.token))) return { ok: false, message: 'Please wait a moment and press submit again.' };
   if (!(await checkTurnstile(guard.turnstile, clientIp(await headers())))) return { ok: false, message: 'Please complete the security check.' };
@@ -52,7 +56,7 @@ export async function submitApplication(values: Values, token: string | null, tr
     const index = steps.findIndex((s) => s.groups.some((g) => g.fields.some((f) => f.name in fileErrors)));
     return { ok: false, errors: fileErrors, firstStep: index };
   }
-  const documentsComplete = fileFields.filter((f) => f.type === 'file').every((f) => ((values[f.name] ?? []) as FileRef[]).length > 0);
+  const documentsComplete = documentFields().every((f) => ((values[f.name] ?? []) as FileRef[]).length > 0);
 
   const records = toRecords(values);
   const application = await prisma.$transaction(async (tx) => {

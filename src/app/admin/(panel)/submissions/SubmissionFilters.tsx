@@ -26,6 +26,7 @@ export function SubmissionFilters({ forms, form, status, q }: { forms: { value: 
           { value: 'IN_PROGRESS', label: 'In progress' },
           { value: 'DONE', label: 'Done' },
           { value: 'ARCHIVED', label: 'Archived' },
+          { value: 'SPAM', label: 'Spam' },
         ]}
       />
       <form

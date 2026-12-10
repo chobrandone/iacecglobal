@@ -196,3 +196,51 @@ test('the community support page links to the full form', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('link', { name: 'Apply for Child Support' }).first()).toHaveAttribute('href', '/community-support/register');
 });
+
+test('without document storage, an application can still be sent', async ({ page, request }) => {
+  const probe = await request.post('/api/sponsorship/uploads', { data: { mimeType: 'image/png', size: 100 } });
+  test.skip(probe.status() !== 503, 'Document storage is available here.');
+  await prisma.rateLimit.deleteMany();
+  await page.goto('/community-support/register');
+  await choose(page, 'completed_by', 'Caretaker');
+  await next(page);
+  await fill(page, 'child_name', childName);
+  await choose(page, 'child_gender', 'Female');
+  await fill(page, 'child_dob', '2015-05-05');
+  await fill(page, 'child_birthplace', 'Douala');
+  await fill(page, 'child_address', 'Test quarter');
+  await choose(page, 'child_status', 'Lost father');
+  await next(page);
+  await choose(page, 'father_state', 'Deceased');
+  await fill(page, 'father_death_date', '2023-01-01');
+  await choose(page, 'mother_state', 'Living');
+  await next(page);
+  await fill(page, 'caretaker_name', 'E2E Caretaker');
+  await page.locator('#f-caretaker_relationship').selectOption('Aunt');
+  await page.locator('#f-caretaker_phone').fill('+237 677 000 000');
+  await fill(page, 'caretaker_national_id', 'SECRET-ID-123');
+  await fill(page, 'caretaker_address', 'Test quarter');
+  await next(page);
+  for (const n of [1, 2]) {
+    await fill(page, `ref${n}_name`, `E2E Reference ${n}`);
+    await fill(page, `ref${n}_relationship`, 'Uncle');
+    await fill(page, `ref${n}_phone`, '+237 677 000 001');
+  }
+  await next(page);
+  await fill(page, 'referred_by', 'E2E Partner');
+  await next(page);
+  await fill(page, 'school_name', 'E2E School');
+  await fill(page, 'school_level', 'Class 4');
+  await fill(page, 'fees_year', '45000');
+  await next(page);
+  await expect(page.getByText('Please keep these ready for the home visit')).toBeVisible();
+  await next(page);
+  for (const name of ['decl_true', 'decl_visits', 'decl_inform', 'decl_activities']) await page.locator(`#f-${name}`).check();
+  await page.locator('[data-field="photo_consent"] label').nth(1).click();
+  await fill(page, 'signature_name', 'E2E Caretaker');
+  await next(page);
+  await page.getByRole('button', { name: 'Submit application' }).click();
+  await expect(page.locator('[data-reference]')).toContainText('IACEC');
+  const saved = await prisma.childApplication.findFirstOrThrow({ where: { child: { fullName: childName }, signatureKey: null }, orderBy: { createdAt: 'desc' } });
+  expect(saved.documentsComplete).toBe(false);
+});

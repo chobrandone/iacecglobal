@@ -6,7 +6,7 @@ import { clientFingerprint, clientIp } from '@/lib/client-fingerprint';
 import { prisma } from '@/lib/db';
 import { getSettings } from '@/lib/content';
 import { sendMail } from '@/lib/email';
-import { checkFormToken, checkTurnstile, issueFormToken, looksLikeSpam, mayAutoReply, mayNotifyStaff, withinSubmissionLimits, type FormGuard } from '@/lib/form-guard';
+import { checkFormToken, checkTurnstile, isRepeatedMessage, issueFormToken, looksLikeSpam, mayAutoReply, mayNotifyStaff, withinSubmissionLimits, type FormGuard } from '@/lib/form-guard';
 import { EMAIL_RE, cleanSubmission, validateSubmission, type FormField } from '@/lib/forms';
 import { DAY, MINUTE, hit } from '@/lib/rate-limit';
 
@@ -37,10 +37,11 @@ export async function submitForm(formKey: string, values: Record<string, unknown
   if (!(await withinSubmissionLimits(ipHash))) {
     return { ok: false, message: 'Too many submissions from your connection. Please wait a few minutes and try again.' };
   }
-  if (looksLikeSpam(values)) return { ok: true }; // Pretend success, as with the honeypot.
 
   const data = cleanSubmission(fields, values);
-  await prisma.submission.create({ data: { formKey, data, ipHash, userAgent } });
+  const spam = looksLikeSpam(data) || (await isRepeatedMessage(data));
+  await prisma.submission.create({ data: { formKey, data, ipHash, userAgent, status: spam ? 'SPAM' : 'NEW' } });
+  if (spam) return { ok: true }; // Kept for staff to check, but it sends no email to anyone.
 
   const settings = await getSettings();
   const recipients = def.recipients.length ? def.recipients : [settings.notificationEmail || settings.email];
@@ -75,12 +76,12 @@ export async function submitForm(formKey: string, values: Record<string, unknown
   return { ok: true };
 }
 
-const subscribeSchema = z.object({ email: z.string().trim().toLowerCase().regex(EMAIL_RE), source: z.string().max(60).optional() });
+const subscribeSchema = z.object({ email: z.string().trim().toLowerCase().max(254).regex(EMAIL_RE), source: z.string().max(60).optional() });
 
-export async function subscribe(input: { email: string; source?: string; __trap?: string }): Promise<{ ok: boolean }> {
+export async function subscribe(input: { email: string; source?: string; __trap?: string }, token?: string): Promise<{ ok: boolean }> {
   if (input.__trap) return { ok: true };
   const parsed = subscribeSchema.safeParse(input);
-  if (!parsed.success) return { ok: false };
+  if (!parsed.success || !(await checkFormToken(token))) return { ok: false };
   const { ipHash } = await clientFingerprint();
   if (!(await hit(`newsletter:ip:${ipHash}`, 6, 10 * MINUTE)) || !(await hit('newsletter:all-day', 200, DAY))) return { ok: false };
   await prisma.subscriber.upsert({

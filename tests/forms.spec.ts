@@ -82,6 +82,31 @@ test.describe('forms', () => {
     });
   }
 
+  test('spam is filed as spam, and the sender is not told', async ({ page }) => {
+    await page.goto('/contact');
+    await fillForm(page, 'form[data-form="contact"]', { ...person, email: 'spammer@example.com', subject: 'x', message: 'We sell backlinks and SEO services' });
+    await page.waitForTimeout(3200);
+    await page.locator('form[data-form="contact"] button[type="submit"]').click();
+    await expect(page.getByRole('heading', { name: 'Your message has been sent.' })).toBeVisible();
+    const [saved] = await prisma.submission.findMany({ where: { data: { path: ['email'], equals: 'spammer@example.com' } } });
+    expect(saved.status).toBe('SPAM');
+    // Neither kind of email was counted, so none was sent.
+    expect(await prisma.rateLimit.count({ where: { key: { startsWith: 'mail:' } } })).toBe(0);
+  });
+
+  test('a form sent faster than a person could is refused, and works on the next try', async ({ page }) => {
+    await page.goto('/contact');
+    await page.waitForLoadState('networkidle');
+
+    await fillForm(page, 'form[data-form="contact"]', { ...person, email: 'quick@example.com', subject: 'x', message: 'Hello' });
+    const button = page.locator('form[data-form="contact"] button[type="submit"]');
+    await button.click();
+    await page.waitForTimeout(3500);
+    if (await button.isVisible()) await button.click();
+    await expect(page.getByRole('heading', { name: 'Your message has been sent.' })).toBeVisible();
+    expect(await prisma.submission.count({ where: { data: { path: ['email'], equals: 'quick@example.com' } } })).toBe(1);
+  });
+
   test('required fields show the live validation messages', async ({ page }) => {
     await page.goto('/contact');
     await page.locator('form[data-form="contact"] button[type="submit"]').click();
@@ -98,4 +123,24 @@ test.describe('forms', () => {
     await footer.getByRole('button', { name: 'Subscribe to the newsletter' }).click();
     await expect(footer.getByText('Thank you — you are on the list.')).toBeVisible();
   });
+});
+
+test('a bot replaying a captured request gets nothing through', async ({ page, request }) => {
+  await prisma.rateLimit.deleteMany();
+  await page.goto('/contact');
+  await fillForm(page, 'form[data-form="contact"]', { ...person, email: 'replay@example.com', subject: 'x', message: 'Hello' });
+  await page.waitForTimeout(3200);
+  const sent = page.waitForRequest((r) => r.method() === 'POST' && !!r.postData()?.includes('replay@example.com'));
+  await page.locator('form[data-form="contact"] button[type="submit"]').click();
+  const captured = await sent;
+  await expect(page.getByRole('heading', { name: 'Your message has been sent.' })).toBeVisible();
+  const { 'next-action': action, 'next-router-state-tree': tree, 'content-type': type } = captured.headers();
+  const replies = await Promise.all(
+    Array.from({ length: 15 }, () =>
+      request.post(captured.url(), { headers: { 'next-action': action, 'next-router-state-tree': tree, 'content-type': type, accept: 'text/x-component' }, data: captured.postDataBuffer()! }).then((r) => r.text()),
+    ),
+  );
+  for (const reply of replies) expect(reply).toContain('"ok":false');
+  expect(await prisma.submission.count({ where: { data: { path: ['email'], equals: 'replay@example.com' } } })).toBe(1);
+  await removeTestRows();
 });
