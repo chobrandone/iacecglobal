@@ -63,6 +63,11 @@ export const programmePhotos: Record<string, PhotoKey> = {
   'school-and-church-partnerships': 'training-event-01',
 };
 
+/** News article cover photos, by article slug. */
+export const newsPhotos: Record<string, PhotoKey> = {
+  'teacher-training-biblical-integration': 'training-event-05',
+};
+
 /**
  * Returns a copy of section content with each swapped image replaced. An alt text is only
  * replaced when it is still the AI image's own, so wording an admin changed is kept.

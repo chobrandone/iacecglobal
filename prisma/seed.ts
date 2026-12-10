@@ -157,6 +157,15 @@ async function main() {
     const res = await prisma.programme.updateMany({ where: { slug: programme.slug, coverImage: seedImagePath(programme.image) }, data: { coverImage: programme.coverImage } });
     swapped += res.count;
   }
+  // Articles still on the shared news image get their own cover.
+  for (const article of news) {
+    if (article.coverImage === seedImagePath('news')) continue;
+    const res = await prisma.newsArticle.updateMany({
+      where: { slug: article.slug, coverImage: seedImagePath('news') },
+      data: { coverImage: article.coverImage, coverAlt: article.coverAlt },
+    });
+    swapped += res.count;
+  }
   if (swapped) console.log(`  ✓ ${swapped} images replaced with photographs`);
 
   const fill = async (label: string, count: () => Promise<number>, create: () => Promise<unknown>) => {

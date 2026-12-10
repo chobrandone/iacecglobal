@@ -1,5 +1,5 @@
-import { img, seedImagePath } from './images';
-import { photoPath, programmePhotos } from './photos';
+import { img, seedImagePath, seedImages } from './images';
+import { newsPhotos, photoPath, photos, programmePhotos } from './photos';
 
 const p = (...paras: string[]) => paras.map((x) => `<p>${x}</p>`).join('');
 
@@ -299,7 +299,15 @@ export const news = [
       'Because these children are trusting us with their private circumstances, sponsorship information is never published. Applications are seen only by authorised IACEC staff.',
     ),
   },
-].map((n) => ({ ...n, coverImage: newsImage.src, coverAlt: '', author: 'IACEC', showDate: false, published: true }));
+].map((n) => ({ ...n, ...newsCover(n.slug), author: 'IACEC', showDate: false, published: true }));
+
+/** The cover each article gets in place of the shared news image. */
+function newsCover(slug: string) {
+  const photo = newsPhotos[slug];
+  if (photo) return { coverImage: photoPath(photo), coverAlt: photos[photo] };
+  if (slug === 'child-sponsorship-begins-2026') return { coverImage: seedImagePath('sponsorship'), coverAlt: seedImages.sponsorship.alt };
+  return { coverImage: newsImage.src, coverAlt: '' };
+}
 
 export const donationFunds = [
   { title: 'General Support', description: 'Sustain the everyday work of the association, from administration to follow-up visits.' },
